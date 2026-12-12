@@ -120,6 +120,24 @@ Backend URL:
 
 http://localhost:5001
 
+### Running Backend Automated Tests
+
+The backend has an automated API test suite built on Node's built-in test runner (`node:test`) and Supertest. From the `backend/` directory:
+
+```bash
+cd backend
+npm install   # once, to install the supertest dev dependency
+npm test
+```
+
+The suite covers incident creation and retrieval (including search/filters), editing and deletion, invalid incident IDs, missing required fields, invalid severity/status values, timeline update validation, API error responses, and the rate limiter's HTTP 429 behaviour.
+
+How it stays safe:
+
+- Mongoose model operations are mocked with an in-memory fake (`backend/tests/helpers/fakeIncidentModel.js`) that still runs the real schema validation, so error responses match production.
+- No database is contacted: tests need no credentials, never load `backend/.env`, and never reach MongoDB Atlas, regardless of the directory they are started from. A guard test asserts the Mongoose connection is never opened. Fixtures are synthetic only.
+- The production rate limit (100 requests/minute/IP) is unchanged. Only the test process disables it via an explicit option; a separate test pins the production defaults and proves excess requests return 429.
+
 ### 3. Frontend Setup
 
 Open a separate terminal:
