@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import axios from "axios";
 import {
   Cloud,
@@ -45,6 +45,10 @@ function App() {
   const [timelineError, setTimelineError] = useState("");
   const [savingNote, setSavingNote] = useState(false);
 
+  const formModalRef = useRef(null);
+  const timelineModalRef = useRef(null);
+  const triggerRef = useRef(null);
+
   const [search, setSearch] = useState("");
   const [severityFilter, setSeverityFilter] = useState("");
   const [statusFilter, setStatusFilter] = useState("");
@@ -67,24 +71,99 @@ function App() {
   };
 
   useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- initial load on mount, as before
     fetchIncidents();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
+  // Keep the latest modal state available to the shared keydown handler.
+  const modalStateRef = useRef({});
+  useEffect(() => {
+    modalStateRef.current = {
+      showForm,
+      timelineIncident,
+      saving,
+      savingNote
+    };
+  }, [showForm, timelineIncident, saving, savingNote]);
+
+  useEffect(() => {
+    if (!showForm && !timelineIncident) return undefined;
+
+    const handleKeyDown = (e) => {
+      const state = modalStateRef.current;
+
+      if (e.key === "Escape") {
+        if (state.showForm) {
+          if (!state.saving) {
+            setShowForm(false);
+            triggerRef.current?.focus();
+          }
+        } else if (state.timelineIncident && !state.savingNote) {
+          setTimelineIncident(null);
+          triggerRef.current?.focus();
+        }
+        return;
+      }
+
+      if (e.key !== "Tab") return;
+
+      const modal = state.showForm
+        ? formModalRef.current
+        : timelineModalRef.current;
+      if (!modal) return;
+
+      const focusable = Array.from(
+        modal.querySelectorAll(
+          "button:not(:disabled), input:not(:disabled), " +
+          "textarea:not(:disabled), select:not(:disabled), " +
+          "a[href]"
+        )
+      ).filter((el) => el.offsetParent !== null || el === document.activeElement);
+      if (focusable.length === 0) return;
+
+      const first = focusable[0];
+      const last = focusable[focusable.length - 1];
+
+      if (e.shiftKey) {
+        if (
+          document.activeElement === first ||
+          !modal.contains(document.activeElement)
+        ) {
+          e.preventDefault();
+          last.focus();
+        }
+      } else if (
+        document.activeElement === last ||
+        !modal.contains(document.activeElement)
+      ) {
+        e.preventDefault();
+        first.focus();
+      }
+    };
+
+    document.addEventListener("keydown", handleKeyDown);
+    return () => document.removeEventListener("keydown", handleKeyDown);
+  }, [showForm, timelineIncident]);
+
   const handleChange = (e) => {
+    if (formError) setFormError("");
     setForm({
       ...form,
       [e.target.name]: e.target.value
     });
   };
 
-  const openCreateForm = () => {
+  const openCreateForm = (e) => {
+    triggerRef.current = e?.currentTarget || null;
     setEditingId(null);
     setForm(initialForm);
     setFormError("");
     setShowForm(true);
   };
 
-  const handleEdit = (incident) => {
+  const handleEdit = (incident, e) => {
+    triggerRef.current = e?.currentTarget || null;
     setEditingId(incident._id);
 
     setForm({
@@ -169,7 +248,8 @@ function App() {
     }
   };
 
-  const openTimelineForm = (incident) => {
+  const openTimelineForm = (incident, e) => {
+    triggerRef.current = e?.currentTarget || null;
     setTimelineIncident(incident);
     setNote("");
     setTimelineError("");
@@ -245,6 +325,30 @@ function App() {
     (i) => i.status === "Resolved"
   ).length;
 
+  const closeForm = () => {
+    if (saving) return;
+    setShowForm(false);
+    triggerRef.current?.focus();
+  };
+
+  const closeTimeline = () => {
+    if (savingNote) return;
+    setTimelineIncident(null);
+    triggerRef.current?.focus();
+  };
+
+  useEffect(() => {
+    if (showForm) {
+      formModalRef.current
+        ?.querySelector("input, textarea, select")
+        ?.focus();
+    } else if (timelineIncident) {
+      timelineModalRef.current
+        ?.querySelector("input, textarea, select")
+        ?.focus();
+    }
+  }, [showForm, timelineIncident]);
+
   return (
     <div className="dashboard">
       <header className="header">
@@ -301,6 +405,7 @@ function App() {
           <div className="modal-overlay">
             <div
               className="modal"
+              ref={formModalRef}
               role="dialog"
               aria-modal="true"
               aria-labelledby="form-title"
@@ -316,7 +421,7 @@ function App() {
                   className="close-btn"
                   aria-label="Close form"
                   disabled={saving}
-                  onClick={() => setShowForm(false)}
+                  onClick={closeForm}
                 >
                   <X size={22} />
                 </button>
@@ -327,7 +432,10 @@ function App() {
                   className="modal-fields"
                   disabled={saving}
                 >
-                <label htmlFor="title">Incident Title</label>
+                <label htmlFor="title">
+                  Incident Title{" "}
+                  <span aria-hidden="true">*</span>
+                </label>
                 <input
                   id="title"
                   name="title"
@@ -335,9 +443,17 @@ function App() {
                   value={form.title}
                   onChange={handleChange}
                   required
+                  aria-invalid={
+                    formError && !form.title.trim() ? true : undefined
+                  }
+                  aria-describedby={
+                    formError ? "form-error" : undefined
+                  }
                 />
 
-                <label htmlFor="description">Description</label>
+                <label htmlFor="description">
+                  Description <span aria-hidden="true">*</span>
+                </label>
                 <textarea
                   id="description"
                   name="description"
@@ -346,10 +462,19 @@ function App() {
                   onChange={handleChange}
                   rows="4"
                   required
+                  aria-invalid={
+                    formError && !form.description.trim()
+                      ? true
+                      : undefined
+                  }
+                  aria-describedby={
+                    formError ? "form-error" : undefined
+                  }
                 />
 
                 <label htmlFor="affectedService">
-                  Affected Service
+                  Affected Service{" "}
+                  <span aria-hidden="true">*</span>
                 </label>
 
                 <input
@@ -359,6 +484,14 @@ function App() {
                   value={form.affectedService}
                   onChange={handleChange}
                   required
+                  aria-invalid={
+                    formError && !form.affectedService.trim()
+                      ? true
+                      : undefined
+                  }
+                  aria-describedby={
+                    formError ? "form-error" : undefined
+                  }
                 />
 
                 <label htmlFor="severity">Severity</label>
@@ -403,7 +536,7 @@ function App() {
                     type="button"
                     className="secondary-btn"
                     disabled={saving}
-                    onClick={() => setShowForm(false)}
+                    onClick={closeForm}
                   >
                     Cancel
                   </button>
@@ -430,6 +563,7 @@ function App() {
           <div className="modal-overlay">
             <div
               className="modal"
+              ref={timelineModalRef}
               role="dialog"
               aria-modal="true"
               aria-labelledby="timeline-title"
@@ -441,7 +575,7 @@ function App() {
                   className="close-btn"
                   aria-label="Close timeline form"
                   disabled={savingNote}
-                  onClick={() => setTimelineIncident(null)}
+                  onClick={closeTimeline}
                 >
                   <X size={22} />
                 </button>
@@ -454,15 +588,26 @@ function App() {
                   className="modal-fields"
                   disabled={savingNote}
                 >
-                <label htmlFor="note">Update Note</label>
+                <label htmlFor="note">
+                  Update Note <span aria-hidden="true">*</span>
+                </label>
 
                 <textarea
                   id="note"
                   placeholder="Describe the action taken..."
                   value={note}
-                  onChange={(e) => setNote(e.target.value)}
+                  onChange={(e) => {
+                    if (timelineError) setTimelineError("");
+                    setNote(e.target.value);
+                  }}
                   rows="5"
                   required
+                  aria-invalid={
+                    timelineError && !note.trim() ? true : undefined
+                  }
+                  aria-describedby={
+                    timelineError ? "timeline-error" : undefined
+                  }
                 />
 
                 {timelineError && (
@@ -480,7 +625,7 @@ function App() {
                     type="button"
                     className="secondary-btn"
                     disabled={savingNote}
-                    onClick={() => setTimelineIncident(null)}
+                    onClick={closeTimeline}
                   >
                     Cancel
                   </button>
@@ -673,7 +818,7 @@ function App() {
                   <button
                     className="update-btn"
                     disabled={deletingId !== null}
-                    onClick={() => openTimelineForm(incident)}
+                    onClick={(e) => openTimelineForm(incident, e)}
                   >
                     <MessageSquarePlus size={16} />
                     Add Update
@@ -682,7 +827,7 @@ function App() {
                   <button
                     className="edit-btn"
                     disabled={deletingId !== null}
-                    onClick={() => handleEdit(incident)}
+                    onClick={(e) => handleEdit(incident, e)}
                   >
                     <Pencil size={16} /> Edit
                   </button>
