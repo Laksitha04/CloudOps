@@ -212,7 +212,32 @@ This confirmed that the configured API rate limiter was functioning correctly.
 
 ## 📸 Application Screenshots
 
-Application screenshots and CodeZero workflow evidence will be added here.
+
+## 📸 Application Screenshots
+
+### Incident Management Dashboard
+![Dashboard](screenshots/dashboard.png)
+
+### Create New Incident
+![Create Incident](screenshots/create-incident.png)
+
+### After Creating an Incident
+![Incident Created](screenshots/create_after.png)
+
+### Incident Timeline
+![Incident Timeline](screenshots/incident-timeline.png)
+
+### Search and Filters
+![Search and Filters](screenshots/filters.png)
+
+## 🤖 CodeZero AI Workflow Evidence
+
+### Backend Security Improvement – Plan Approval
+![CodeZero Approval](screenshots/codezero-approved.png)
+
+### Backend Security Improvement – Plan Execution
+![CodeZero Execution](screenshots/codezero-execution.png)
+
 
 ## 🎥 Demo
 
