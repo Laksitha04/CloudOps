@@ -1,0 +1,246 @@
+
+# ☁️ CloudOps – Incident Management System
+
+CloudOps is a full-stack incident management application designed to help DevOps teams monitor, track, investigate, and resolve infrastructure and service incidents through a centralized dashboard.
+
+Developed as part of the Frigga Cloud Software Developer Internship Technical Assessment.
+
+## 🚀 Features
+
+- Interactive incident management dashboard
+- Create, view, edit, and delete incidents
+- Real-time dashboard count updates after incident operations
+- Incident severity classification: Low, Medium, High, Critical
+- Incident status tracking: Open, Investigating, Resolved
+- Timestamped incident timeline updates
+- Search incidents by title, description, and affected service
+- Filter incidents by severity and status
+- Responsive dark-themed user interface
+- Persistent cloud database storage using MongoDB Atlas
+
+## 🛠️ Technology Stack
+
+| Layer | Technology |
+|---|---|
+| Frontend | React.js, Vite |
+| Styling | CSS, Lucide React |
+| Backend | Node.js, Express.js |
+| Database | MongoDB Atlas |
+| ODM | Mongoose |
+| API Communication | Axios, REST API |
+| Version Control | Git and GitHub |
+| AI Development Tool | CodeZero AI IDE |
+
+## 🏗️ System Architecture
+
+```text
+User
+  |
+  v
+React Frontend (Port 5173)
+  |
+  | REST API / Axios
+  v
+Express Backend (Port 5001)
+  |
+  | Mongoose ODM
+  v
+MongoDB Atlas
+```
+
+The frontend communicates with the Express backend through REST APIs. The backend processes incident management requests and stores incident records in MongoDB Atlas.
+
+## 📂 Project Structure
+
+```text
+CloudOps/
+├── backend/
+│   ├── config/
+│   │   └── db.js
+│   ├── models/
+│   │   └── Incident.js
+│   ├── routes/
+│   │   └── incidentRoutes.js
+│   ├── server.js
+│   ├── package.json
+│   └── package-lock.json
+├── frontend/
+│   ├── public/
+│   ├── src/
+│   │   ├── App.jsx
+│   │   ├── App.css
+│   │   ├── index.css
+│   │   └── main.jsx
+│   ├── package.json
+│   └── vite.config.js
+├── .gitignore
+└── README.md
+```
+
+## ⚙️ Installation and Setup
+
+### Prerequisites
+
+- Node.js 20.19.0 or later
+- npm
+- Git
+- MongoDB Atlas account
+
+### 1. Clone the Repository
+
+```bash
+git clone https://github.com/Laksitha04/CloudOps.git
+cd CloudOps
+```
+
+### 2. Backend Setup
+
+```bash
+cd backend
+npm install
+```
+
+Create a `.env` file inside the backend directory:
+
+```env
+MONGO_URI=your_mongodb_connection_string
+PORT=5001
+CORS_ORIGIN=http://localhost:5173
+```
+
+Replace the placeholder with your own MongoDB Atlas connection string.
+
+Start the backend:
+
+```bash
+node server.js
+```
+
+Backend URL:
+
+http://localhost:5001
+
+### 3. Frontend Setup
+
+Open a separate terminal:
+
+```bash
+cd frontend
+npm install
+npm run dev
+```
+
+Frontend URL:
+
+http://localhost:5173
+
+## 🔗 REST API Endpoints
+
+| Method | Endpoint | Description |
+|---|---|---|
+| GET | / | API health check |
+| GET | /api/incidents | Retrieve all incidents |
+| POST | /api/incidents | Create an incident |
+| PUT | /api/incidents/:id | Update an incident |
+| DELETE | /api/incidents/:id | Delete an incident |
+| POST | /api/incidents/:id/timeline | Add a timeline update |
+
+## 🔐 Security and Reliability
+
+- Restricted CORS origin configuration
+- API rate limiting of 100 requests per minute per IP
+- Centralized error handling
+- JSON responses for unknown routes
+- Environment variable protection using dotenv
+- MongoDB connection failure handling
+- Graceful HTTP server and database shutdown
+- Sensitive environment files excluded from Git
+- Internal server error messages masked from clients
+
+## 🤖 CodeZero AI IDE Integration
+
+CodeZero was used to review and improve the backend implementation.
+
+### Activity 1: Backend Security Review and Improvement
+
+CodeZero reviewed the backend server configuration and identified opportunities to improve security, reliability, and error handling.
+
+The AI-assisted workflow included:
+
+1. Reviewing the existing backend implementation.
+2. Identifying security and error-handling concerns.
+3. Generating an implementation plan.
+4. Reviewing and approving the proposed plan.
+5. Installing express-rate-limit.
+6. Implementing backend improvements.
+7. Independently reviewing the generated code.
+8. Manually refining the implementation.
+9. Verifying application functionality and security behavior.
+
+Manual refinements included improved startup error handling, safer error responses, incident-specific rate limiting, and graceful shutdown error handling.
+
+The backend dependency audit was also reviewed manually. Vulnerable dependencies were updated, resulting in zero reported vulnerabilities at the time of testing.
+
+## 🧪 Testing and Verification
+
+| Test Case | Result |
+|---|---|
+| Backend startup | Passed |
+| MongoDB Atlas connection | Passed |
+| Frontend dashboard loading | Passed |
+| Create incident | Passed |
+| Retrieve incidents | Passed |
+| Edit incident | Passed |
+| Delete incident | Passed |
+| Add timeline update | Passed |
+| Search functionality | Passed |
+| Severity filtering | Passed |
+| Status filtering | Passed |
+| JSON 404 response | Passed |
+| CORS origin verification | Passed |
+| API rate limiting | Passed |
+| Backend npm audit | 0 reported vulnerabilities |
+
+### Rate Limiting Verification
+
+A total of 105 GET requests were sent to the incident API.
+
+- 100 requests returned HTTP 200.
+- 5 requests returned HTTP 429.
+
+This confirmed that the configured API rate limiter was functioning correctly.
+
+## 📸 Application Screenshots
+
+Application screenshots and CodeZero workflow evidence will be added here.
+
+## 🎥 Demo
+
+Demo recording will be added here.
+
+## 📌 Current Limitations
+
+- Authentication and role-based access control are not implemented.
+- The application is intended as a technical assessment prototype.
+- Incident monitoring and creation are manual.
+- Production deployment and external monitoring integrations are not configured.
+
+## 🔮 Future Enhancements
+
+- User authentication and authorization
+- Role-based access control
+- Automated incident detection
+- Email and Slack notifications
+- Incident analytics and reporting
+- Cloud deployment
+- Real-time monitoring integrations
+
+## 👩‍💻 Developer
+
+**Laksitha S**
+
+GitHub: https://github.com/Laksitha04
+
+## 📄 Project Purpose
+
+This project demonstrates full-stack development, REST API design, database integration, incident management workflows, security improvements, AI-assisted development, and independent software testing.
