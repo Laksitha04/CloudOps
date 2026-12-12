@@ -29,7 +29,10 @@ const initialForm = {
 function App() {
   const [incidents, setIncidents] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState("");
+  const [deleteError, setDeleteError] = useState("");
+  const [successMessage, setSuccessMessage] = useState("");
   const [showForm, setShowForm] = useState(false);
   const [form, setForm] = useState(initialForm);
   const [formError, setFormError] = useState("");
@@ -47,15 +50,19 @@ function App() {
   const [statusFilter, setStatusFilter] = useState("");
 
   const fetchIncidents = async () => {
+    // Initial load uses `loading` (list unmounts); later refreshes use
+    // `refreshing` so the existing list stays visible while updating.
+    setRefreshing(!loading);
     try {
       setError("");
       const response = await axios.get(API_URL);
       setIncidents(response.data);
     } catch (error) {
-      setError("Unable to load incidents.");
+      setError("Unable to load incidents. Please try again.");
       console.error(error);
     } finally {
       setLoading(false);
+      setRefreshing(false);
     }
   };
 
@@ -120,6 +127,9 @@ function App() {
       setForm(initialForm);
       setEditingId(null);
       setShowForm(false);
+      setSuccessMessage(
+        editingId ? "Incident updated." : "Incident created."
+      );
       await fetchIncidents();
     } catch (error) {
       setFormError(
@@ -139,12 +149,18 @@ function App() {
     if (!confirmed) return;
 
     setDeletingId(incident._id);
+    setDeleteError("");
+    setSuccessMessage("");
 
     try {
       await axios.delete(`${API_URL}/${incident._id}`);
+      setSuccessMessage("Incident deleted.");
       await fetchIncidents();
     } catch (error) {
-      alert("Failed to delete incident.");
+      setDeleteError(
+        error.response?.data?.message ||
+        "Failed to delete incident."
+      );
       console.error(error);
     } finally {
       setDeletingId(null);
@@ -176,6 +192,7 @@ function App() {
 
       setTimelineIncident(null);
       setNote("");
+      setSuccessMessage("Timeline update added.");
       await fetchIncidents();
     } catch (error) {
       setTimelineError(
@@ -191,6 +208,7 @@ function App() {
     setSearch("");
     setSeverityFilter("");
     setStatusFilter("");
+    setSuccessMessage("");
   };
 
   const filteredIncidents = incidents.filter((incident) => {
@@ -364,7 +382,13 @@ function App() {
                 </select>
 
                 {formError && (
-                  <p className="error-message">{formError}</p>
+                  <p
+                    id="form-error"
+                    className="error-message"
+                    role="alert"
+                  >
+                    {formError}
+                  </p>
                 )}
 
                 <div className="form-actions">
@@ -430,7 +454,11 @@ function App() {
                 />
 
                 {timelineError && (
-                  <p className="error-message">
+                  <p
+                    id="timeline-error"
+                    className="error-message"
+                    role="alert"
+                  >
                     {timelineError}
                   </p>
                 )}
@@ -505,17 +533,53 @@ function App() {
             </button>
           </div>
 
-          {!loading && !error && (
-            <p className="result-count">
+          <div aria-live="polite">
+            {successMessage && !refreshing && (
+              <p className="result-count">{successMessage}</p>
+            )}
+          </div>
+
+          {!loading && !error && incidents.length > 0 && (
+            <p className="result-count" aria-live="polite">
               Showing {filteredIncidents.length} of {total} incidents
             </p>
           )}
 
+          {refreshing && (
+            <p className="refreshing" role="status">
+              Updating incidents...
+            </p>
+          )}
+
+          {error && (
+            <div className="error-message load-error">
+              <p id="load-error" role="alert">
+                {error}
+              </p>
+              <button
+                type="button"
+                className="secondary-btn"
+                onClick={fetchIncidents}
+                disabled={refreshing}
+              >
+                Retry
+              </button>
+            </div>
+          )}
+
+          {deleteError && (
+            <p
+              className="error-message delete-error"
+              role="alert"
+            >
+              {deleteError}
+            </p>
+          )}
+
           {loading ? (
-            <p>Loading incidents...</p>
-          ) : error ? (
-            <p className="error-message">{error}</p>
-          ) : filteredIncidents.length === 0 ? (
+            <p role="status">Loading incidents...</p>
+          ) : filteredIncidents.length === 0 &&
+            !(error && incidents.length === 0) ? (
             <div className="empty-state">
               <Search size={32} />
               <h3>
