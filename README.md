@@ -215,6 +215,40 @@ All planned validation checks produced the expected responses. Frontend regressi
 
 ![API Validation Testing](screenshots/api-validation-test.png)
 
+### Activity 3 – Frontend UX and Accessibility Improvements
+
+Used CodeZero AI to improve the frontend user experience,
+responsiveness, error handling and accessibility.
+
+**Improvements:**
+- Fixed mobile responsive styling.
+- Added loading and refreshing indicators.
+- Added recoverable error messages with a Retry button.
+- Added duplicate submission guards.
+- Disabled form controls during API requests.
+- Improved form validation and accessibility attributes.
+- Added modal keyboard navigation and focus management.
+
+**Independent Verification:**
+- Reviewed generated React code.
+- Production build passed.
+- ESLint passed.
+- Tested incident creation and editing.
+- Tested backend failure and Retry recovery.
+- Verified mobile responsiveness at 375px.
+- Tested Escape key functionality.
+- Completed basic duplicate submission testing.
+
+**Evidence:**
+
+![CodeZero Approved Plan](screenshots/codezero-frontend-approved.png)
+
+![CodeZero Completed Tasks](screenshots/codezero-frontend-completed.png)
+
+**Limitations:**
+Full screen-reader testing and network-level duplicate
+request verification were not performed.
+
 
 ## 🧪 Testing and Verification
 
