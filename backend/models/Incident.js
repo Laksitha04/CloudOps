@@ -4,11 +4,15 @@ const incidentSchema = new mongoose.Schema(
     {
         title: {
             type: String,
-            required: true
+            required: true,
+            trim: true,
+            minlength: 1
         },
         description: {
             type: String,
-            required: true
+            required: true,
+            trim: true,
+            minlength: 1
         },
         severity: {
             type: String,
@@ -22,11 +26,13 @@ const incidentSchema = new mongoose.Schema(
         },
         affectedService: {
             type: String,
-            required: true
+            required: true,
+            trim: true,
+            minlength: 1
         },
         timeline: [
             {
-                note: String,
+                note: { type: String, trim: true },
                 timestamp: {
                     type: Date,
                     default: Date.now

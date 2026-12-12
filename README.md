@@ -181,6 +181,41 @@ Manual refinements included improved startup error handling, safer error respons
 
 The backend dependency audit was also reviewed manually. Vulnerable dependencies were updated, resulting in zero reported vulnerabilities at the time of testing.
 
+### Activity 2: Backend API Input Validation
+
+CodeZero was used to improve incident model validation and API reliability.
+
+#### AI-generated improvements
+
+- Required field validation
+- Severity and status validation
+- Invalid MongoDB ObjectId handling
+- Empty title and timeline note rejection
+- Restricted editable fields
+- Safe search parameter handling
+- Centralized error handling
+
+#### Independent review and manual refinements
+
+The generated code was independently reviewed and manually improved to handle:
+
+- Missing request bodies
+- Invalid search parameter types
+- Missing timeline request bodies
+
+#### Verification
+
+All planned validation checks produced the expected responses. Frontend regression testing confirmed that incident creation, editing, deletion, timeline updates, search, and filtering continued to work.
+
+#### CodeZero Evidence
+
+![Validation Implementation](screenshots/codezero-validation-completed.png)
+
+#### Independent Testing Evidence
+
+![API Validation Testing](screenshots/api-validation-test.png)
+
+
 ## 🧪 Testing and Verification
 
 | Test Case | Result |

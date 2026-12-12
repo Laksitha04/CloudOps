@@ -1,15 +1,41 @@
 const express = require("express");
+const mongoose = require("mongoose");
 const Incident = require("../models/Incident");
 
 const router = express.Router();
 
+const SEVERITIES = ["Low", "Medium", "High", "Critical"];
+const STATUSES = ["Open", "Investigating", "Resolved"];
+const EDITABLE_FIELDS = ["title", "description", "severity", "status", "affectedService"];
+
+function handleError(res, error) {
+    if (error.name === "ValidationError") {
+        return res.status(400).json({ message: error.message });
+    }
+    console.error(error);
+    return res.status(500).json({ message: "Internal Server Error" });
+}
+
+function pickEditableFields(body = {}) {
+    if (!body || typeof body !== "object" || Array.isArray(body)) {
+    return {};
+    }
+    const picked = {};
+    for (const field of EDITABLE_FIELDS) {
+        if (body[field] !== undefined) {
+            picked[field] = body[field];
+        }
+    }
+    return picked;
+}
+
 // Create an incident
 router.post("/", async (req, res) => {
     try {
-        const incident = await Incident.create(req.body);
+        const incident = await Incident.create(pickEditableFields(req.body));
         res.status(201).json(incident);
     } catch (error) {
-        res.status(400).json({ message: error.message });
+        handleError(res, error);
     }
 });
 
@@ -18,6 +44,19 @@ router.post("/", async (req, res) => {
 router.get("/", async (req, res) => {
     try {
         const { severity, status, search } = req.query;
+        if (search !== undefined && typeof search !== "string") {
+            return res.status(400).json({
+                message: "Invalid search parameter"
+            });
+        }
+
+        if (severity && !SEVERITIES.includes(severity)) {
+            return res.status(400).json({ message: "Invalid severity filter" });
+        }
+
+        if (status && !STATUSES.includes(status)) {
+            return res.status(400).json({ message: "Invalid status filter" });
+        }
 
         const filter = {};
 
@@ -46,15 +85,25 @@ router.get("/", async (req, res) => {
 
         res.json(incidents);
     } catch (error) {
-        res.status(500).json({ message: error.message });
+        handleError(res, error);
     }
 });
 // Update an incident
 router.put("/:id", async (req, res) => {
     try {
+        if (!mongoose.isValidObjectId(req.params.id)) {
+            return res.status(400).json({ message: "Invalid incident id" });
+        }
+
+        const updates = pickEditableFields(req.body);
+
+        if (Object.keys(updates).length === 0) {
+            return res.status(400).json({ message: "No valid fields to update" });
+        }
+
         const incident = await Incident.findByIdAndUpdate(
             req.params.id,
-            req.body,
+            updates,
             { new: true, runValidators: true }
         );
 
@@ -66,13 +115,17 @@ router.put("/:id", async (req, res) => {
 
         res.json(incident);
     } catch (error) {
-        res.status(400).json({ message: error.message });
+        handleError(res, error);
     }
 });
 
 // Delete an incident
 router.delete("/:id", async (req, res) => {
     try {
+        if (!mongoose.isValidObjectId(req.params.id)) {
+            return res.status(400).json({ message: "Invalid incident id" });
+        }
+
         const incident = await Incident.findByIdAndDelete(
             req.params.id
         );
@@ -85,18 +138,22 @@ router.delete("/:id", async (req, res) => {
 
         res.json({ message: "Incident deleted successfully" });
     } catch (error) {
-        res.status(400).json({ message: error.message });
+        handleError(res, error);
     }
 });
 // Add a timeline update
 router.post("/:id/timeline", async (req, res) => {
     try {
-        const { note } = req.body;
+        const { note } = req.body || {};
 
         if (typeof note !== "string" || !note.trim()) {
             return res.status(400).json({
                 message: "Timeline note is required"
             });
+        }
+
+        if (!mongoose.isValidObjectId(req.params.id)) {
+            return res.status(400).json({ message: "Invalid incident id" });
         }
 
         const incident = await Incident.findById(req.params.id);
@@ -113,7 +170,7 @@ router.post("/:id/timeline", async (req, res) => {
 
         res.json(incident);
     } catch (error) {
-        res.status(400).json({ message: error.message });
+        handleError(res, error);
     }
 });
 
