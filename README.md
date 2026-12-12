@@ -356,11 +356,6 @@ This confirmed that the configured API rate limiter was functioning correctly.
 ### Backend Security Improvement – Plan Execution
 ![CodeZero Execution](screenshots/codezero-execution.png)
 
-
-## 🎥 Demo
-
-Demo recording will be added here.
-
 ## 📌 Current Limitations
 
 - Authentication and role-based access control are not implemented.
