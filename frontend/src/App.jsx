@@ -101,6 +101,7 @@ function App() {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+    if (saving) return;
     setFormError("");
 
     const data = {
@@ -142,6 +143,7 @@ function App() {
   };
 
   const handleDelete = async (incident) => {
+    if (deletingId) return;
     const confirmed = window.confirm(
       `Are you sure you want to delete "${incident.title}"?`
     );
@@ -175,6 +177,7 @@ function App() {
 
   const handleTimelineSubmit = async (e) => {
     e.preventDefault();
+    if (savingNote) return;
     setTimelineError("");
 
     if (!note.trim()) {
@@ -320,6 +323,10 @@ function App() {
               </div>
 
               <form onSubmit={handleSubmit}>
+                <fieldset
+                  className="modal-fields"
+                  disabled={saving}
+                >
                 <label htmlFor="title">Incident Title</label>
                 <input
                   id="title"
@@ -413,6 +420,7 @@ function App() {
                       : "Create Incident"}
                   </button>
                 </div>
+                </fieldset>
               </form>
             </div>
           </div>
@@ -442,6 +450,10 @@ function App() {
               <p>{timelineIncident.title}</p>
 
               <form onSubmit={handleTimelineSubmit}>
+                <fieldset
+                  className="modal-fields"
+                  disabled={savingNote}
+                >
                 <label htmlFor="note">Update Note</label>
 
                 <textarea
@@ -481,6 +493,7 @@ function App() {
                     {savingNote ? "Saving..." : "Add Update"}
                   </button>
                 </div>
+                </fieldset>
               </form>
             </div>
           </div>
@@ -659,6 +672,7 @@ function App() {
                 <div className="incident-actions">
                   <button
                     className="update-btn"
+                    disabled={deletingId !== null}
                     onClick={() => openTimelineForm(incident)}
                   >
                     <MessageSquarePlus size={16} />
@@ -667,6 +681,7 @@ function App() {
 
                   <button
                     className="edit-btn"
+                    disabled={deletingId !== null}
                     onClick={() => handleEdit(incident)}
                   >
                     <Pencil size={16} /> Edit
