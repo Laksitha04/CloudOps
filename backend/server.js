@@ -1,55 +1,12 @@
 
-const express = require("express");
-const cors = require("cors");
-const mongoose = require("mongoose");
-const rateLimit = require("express-rate-limit");
 require("dotenv").config();
 
+const mongoose = require("mongoose");
+
 const connectDB = require("./config/db");
+const createApp = require("./app");
 
-const app = express();
-
-const allowedOrigin =
-    process.env.CORS_ORIGIN || "http://localhost:5173";
-
-app.use(cors({ origin: allowedOrigin }));
-app.use(express.json());
-
-const limiter = rateLimit({
-    windowMs: 60 * 1000,
-    max: 100,
-    message: {
-        message: "Too many requests. Please try again later."
-    }
-});
-
-app.get("/", (req, res) => {
-    res.send("CloudOps API is running");
-});
-
-const incidentRoutes = require("./routes/incidentRoutes");
-
-app.use("/api/incidents", limiter, incidentRoutes);
-
-// Handle unknown routes
-app.use((req, res) => {
-    res.status(404).json({
-        message: "Not found"
-    });
-});
-
-// Centralized error handling
-app.use((err, req, res, next) => {
-    console.error(err);
-
-    const status = err.statusCode || err.status || 500;
-
-    res.status(status).json({
-        message: status >= 500
-            ? "Internal Server Error"
-            : err.message
-    });
-});
+const app = createApp();
 
 const PORT = Number(process.env.PORT) || 5001;
 
