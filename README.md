@@ -267,6 +267,37 @@ responsiveness, error handling and accessibility.
 Full screen-reader testing and network-level duplicate
 request verification were not performed.
 
+### Activity 4 – Automated Backend API Testing
+
+Used CodeZero AI to implement automated backend API
+testing using Node.js test runner and Supertest.
+
+**Improvements:**
+- Separated the Express application from server startup.
+- Implemented mocked Mongoose database operations.
+- Added 39 automated tests across 8 test suites.
+- Verified CRUD operations and input validation.
+- Tested API error handling and rate limiting.
+- Preserved production security configurations.
+
+**Independent Verification:**
+- Total tests: 39
+- Passed: 39
+- Failed: 0
+- Success rate: 100%
+- Reviewed generated backend code.
+- Fixed the rate limiter deprecation warning.
+- Verified MongoDB Atlas connectivity.
+- Completed manual frontend regression testing.
+
+**Evidence:**
+
+![CodeZero Testing Plan](screenshots/codezero-testing-approved.png)
+
+**Limitations:**
+Automated tests use mocked database operations rather
+than a live database. Live database functionality was
+verified separately through manual regression testing.
 
 ## 🧪 Testing and Verification
 
