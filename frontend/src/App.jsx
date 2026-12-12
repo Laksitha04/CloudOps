@@ -1,0 +1,631 @@
+import { useState, useEffect } from "react";
+import axios from "axios";
+import {
+  Cloud,
+  AlertTriangle,
+  Activity,
+  CheckCircle,
+  Plus,
+  Clock,
+  Server,
+  X,
+  Pencil,
+  Trash2,
+  MessageSquarePlus,
+  Search
+} from "lucide-react";
+import "./App.css";
+
+const API_URL = "http://localhost:5001/api/incidents";
+
+const initialForm = {
+  title: "",
+  description: "",
+  severity: "Low",
+  status: "Open",
+  affectedService: ""
+};
+
+function App() {
+  const [incidents, setIncidents] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+  const [showForm, setShowForm] = useState(false);
+  const [form, setForm] = useState(initialForm);
+  const [formError, setFormError] = useState("");
+  const [saving, setSaving] = useState(false);
+  const [editingId, setEditingId] = useState(null);
+  const [deletingId, setDeletingId] = useState(null);
+
+  const [timelineIncident, setTimelineIncident] = useState(null);
+  const [note, setNote] = useState("");
+  const [timelineError, setTimelineError] = useState("");
+  const [savingNote, setSavingNote] = useState(false);
+
+  const [search, setSearch] = useState("");
+  const [severityFilter, setSeverityFilter] = useState("");
+  const [statusFilter, setStatusFilter] = useState("");
+
+  const fetchIncidents = async () => {
+    try {
+      setError("");
+      const response = await axios.get(API_URL);
+      setIncidents(response.data);
+    } catch (error) {
+      setError("Unable to load incidents.");
+      console.error(error);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    fetchIncidents();
+  }, []);
+
+  const handleChange = (e) => {
+    setForm({
+      ...form,
+      [e.target.name]: e.target.value
+    });
+  };
+
+  const openCreateForm = () => {
+    setEditingId(null);
+    setForm(initialForm);
+    setFormError("");
+    setShowForm(true);
+  };
+
+  const handleEdit = (incident) => {
+    setEditingId(incident._id);
+
+    setForm({
+      title: incident.title,
+      description: incident.description,
+      severity: incident.severity,
+      status: incident.status,
+      affectedService: incident.affectedService
+    });
+
+    setFormError("");
+    setShowForm(true);
+  };
+
+  const handleSubmit = async (e) => {
+    e.preventDefault();
+    setFormError("");
+
+    const data = {
+      ...form,
+      title: form.title.trim(),
+      description: form.description.trim(),
+      affectedService: form.affectedService.trim()
+    };
+
+    if (!data.title || !data.description || !data.affectedService) {
+      setFormError("Please fill in all required fields.");
+      return;
+    }
+
+    setSaving(true);
+
+    try {
+      if (editingId) {
+        await axios.put(`${API_URL}/${editingId}`, data);
+      } else {
+        await axios.post(API_URL, data);
+      }
+
+      setForm(initialForm);
+      setEditingId(null);
+      setShowForm(false);
+      await fetchIncidents();
+    } catch (error) {
+      setFormError(
+        error.response?.data?.message ||
+        "Failed to save incident."
+      );
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const handleDelete = async (incident) => {
+    const confirmed = window.confirm(
+      `Are you sure you want to delete "${incident.title}"?`
+    );
+
+    if (!confirmed) return;
+
+    setDeletingId(incident._id);
+
+    try {
+      await axios.delete(`${API_URL}/${incident._id}`);
+      await fetchIncidents();
+    } catch (error) {
+      alert("Failed to delete incident.");
+      console.error(error);
+    } finally {
+      setDeletingId(null);
+    }
+  };
+
+  const openTimelineForm = (incident) => {
+    setTimelineIncident(incident);
+    setNote("");
+    setTimelineError("");
+  };
+
+  const handleTimelineSubmit = async (e) => {
+    e.preventDefault();
+    setTimelineError("");
+
+    if (!note.trim()) {
+      setTimelineError("Please enter an update.");
+      return;
+    }
+
+    setSavingNote(true);
+
+    try {
+      await axios.post(
+        `${API_URL}/${timelineIncident._id}/timeline`,
+        { note: note.trim() }
+      );
+
+      setTimelineIncident(null);
+      setNote("");
+      await fetchIncidents();
+    } catch (error) {
+      setTimelineError(
+        error.response?.data?.message ||
+        "Failed to add timeline update."
+      );
+    } finally {
+      setSavingNote(false);
+    }
+  };
+
+  const clearFilters = () => {
+    setSearch("");
+    setSeverityFilter("");
+    setStatusFilter("");
+  };
+
+  const filteredIncidents = incidents.filter((incident) => {
+    const searchText = search.trim().toLowerCase();
+
+    const matchesSearch =
+      incident.title.toLowerCase().includes(searchText) ||
+      incident.description.toLowerCase().includes(searchText) ||
+      incident.affectedService.toLowerCase().includes(searchText);
+
+    const matchesSeverity =
+      !severityFilter || incident.severity === severityFilter;
+
+    const matchesStatus =
+      !statusFilter || incident.status === statusFilter;
+
+    return matchesSearch && matchesSeverity && matchesStatus;
+  });
+
+  const total = incidents.length;
+
+  const open = incidents.filter(
+    (i) => i.status === "Open"
+  ).length;
+
+  const investigating = incidents.filter(
+    (i) => i.status === "Investigating"
+  ).length;
+
+  const resolved = incidents.filter(
+    (i) => i.status === "Resolved"
+  ).length;
+
+  return (
+    <div className="dashboard">
+      <header className="header">
+        <div className="brand">
+          <Cloud size={32} />
+          <h1>CloudOps</h1>
+        </div>
+
+        <span>Incident Management System</span>
+      </header>
+
+      <main className="main">
+        <div className="page-heading">
+          <div>
+            <h2>Incident Dashboard</h2>
+            <p>Monitor, manage and resolve service incidents.</p>
+          </div>
+
+          <button
+            className="primary-btn"
+            onClick={openCreateForm}
+          >
+            <Plus size={18} /> New Incident
+          </button>
+        </div>
+
+        <div className="stats">
+          <div className="stat-card">
+            <Cloud color="#60a5fa" />
+            <p>Total Incidents</p>
+            <h2>{total}</h2>
+          </div>
+
+          <div className="stat-card">
+            <AlertTriangle color="#f87171" />
+            <p>Open</p>
+            <h2>{open}</h2>
+          </div>
+
+          <div className="stat-card">
+            <Activity color="#fbbf24" />
+            <p>Investigating</p>
+            <h2>{investigating}</h2>
+          </div>
+
+          <div className="stat-card">
+            <CheckCircle color="#34d399" />
+            <p>Resolved</p>
+            <h2>{resolved}</h2>
+          </div>
+        </div>
+
+        {showForm && (
+          <div className="modal-overlay">
+            <div
+              className="modal"
+              role="dialog"
+              aria-modal="true"
+              aria-labelledby="form-title"
+            >
+              <div className="modal-header">
+                <h2 id="form-title">
+                  {editingId
+                    ? "Edit Incident"
+                    : "Create New Incident"}
+                </h2>
+
+                <button
+                  className="close-btn"
+                  aria-label="Close form"
+                  disabled={saving}
+                  onClick={() => setShowForm(false)}
+                >
+                  <X size={22} />
+                </button>
+              </div>
+
+              <form onSubmit={handleSubmit}>
+                <label htmlFor="title">Incident Title</label>
+                <input
+                  id="title"
+                  name="title"
+                  placeholder="Enter incident title"
+                  value={form.title}
+                  onChange={handleChange}
+                  required
+                />
+
+                <label htmlFor="description">Description</label>
+                <textarea
+                  id="description"
+                  name="description"
+                  placeholder="Describe the incident"
+                  value={form.description}
+                  onChange={handleChange}
+                  rows="4"
+                  required
+                />
+
+                <label htmlFor="affectedService">
+                  Affected Service
+                </label>
+
+                <input
+                  id="affectedService"
+                  name="affectedService"
+                  placeholder="e.g. Payment Service"
+                  value={form.affectedService}
+                  onChange={handleChange}
+                  required
+                />
+
+                <label htmlFor="severity">Severity</label>
+
+                <select
+                  id="severity"
+                  name="severity"
+                  value={form.severity}
+                  onChange={handleChange}
+                >
+                  <option>Low</option>
+                  <option>Medium</option>
+                  <option>High</option>
+                  <option>Critical</option>
+                </select>
+
+                <label htmlFor="status">Status</label>
+
+                <select
+                  id="status"
+                  name="status"
+                  value={form.status}
+                  onChange={handleChange}
+                >
+                  <option>Open</option>
+                  <option>Investigating</option>
+                  <option>Resolved</option>
+                </select>
+
+                {formError && (
+                  <p className="error-message">{formError}</p>
+                )}
+
+                <div className="form-actions">
+                  <button
+                    type="button"
+                    className="secondary-btn"
+                    disabled={saving}
+                    onClick={() => setShowForm(false)}
+                  >
+                    Cancel
+                  </button>
+
+                  <button
+                    type="submit"
+                    className="primary-btn"
+                    disabled={saving}
+                  >
+                    {saving
+                      ? "Saving..."
+                      : editingId
+                      ? "Save Changes"
+                      : "Create Incident"}
+                  </button>
+                </div>
+              </form>
+            </div>
+          </div>
+        )}
+
+        {timelineIncident && (
+          <div className="modal-overlay">
+            <div
+              className="modal"
+              role="dialog"
+              aria-modal="true"
+              aria-labelledby="timeline-title"
+            >
+              <div className="modal-header">
+                <h2 id="timeline-title">Add Timeline Update</h2>
+
+                <button
+                  className="close-btn"
+                  aria-label="Close timeline form"
+                  disabled={savingNote}
+                  onClick={() => setTimelineIncident(null)}
+                >
+                  <X size={22} />
+                </button>
+              </div>
+
+              <p>{timelineIncident.title}</p>
+
+              <form onSubmit={handleTimelineSubmit}>
+                <label htmlFor="note">Update Note</label>
+
+                <textarea
+                  id="note"
+                  placeholder="Describe the action taken..."
+                  value={note}
+                  onChange={(e) => setNote(e.target.value)}
+                  rows="5"
+                  required
+                />
+
+                {timelineError && (
+                  <p className="error-message">
+                    {timelineError}
+                  </p>
+                )}
+
+                <div className="form-actions">
+                  <button
+                    type="button"
+                    className="secondary-btn"
+                    disabled={savingNote}
+                    onClick={() => setTimelineIncident(null)}
+                  >
+                    Cancel
+                  </button>
+
+                  <button
+                    type="submit"
+                    className="primary-btn"
+                    disabled={savingNote}
+                  >
+                    {savingNote ? "Saving..." : "Add Update"}
+                  </button>
+                </div>
+              </form>
+            </div>
+          </div>
+        )}
+
+        <section className="incidents">
+          <h2>All Incidents</h2>
+
+          <div className="filters">
+            <div className="search-box">
+              <Search size={18} />
+
+              <input
+                type="search"
+                aria-label="Search incidents"
+                placeholder="Search incidents..."
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+              />
+            </div>
+
+            <select
+              aria-label="Filter by severity"
+              value={severityFilter}
+              onChange={(e) => setSeverityFilter(e.target.value)}
+            >
+              <option value="">All Severities</option>
+              <option>Low</option>
+              <option>Medium</option>
+              <option>High</option>
+              <option>Critical</option>
+            </select>
+
+            <select
+              aria-label="Filter by status"
+              value={statusFilter}
+              onChange={(e) => setStatusFilter(e.target.value)}
+            >
+              <option value="">All Statuses</option>
+              <option>Open</option>
+              <option>Investigating</option>
+              <option>Resolved</option>
+            </select>
+
+            <button
+              className="secondary-btn"
+              onClick={clearFilters}
+            >
+              Clear Filters
+            </button>
+          </div>
+
+          {!loading && !error && (
+            <p className="result-count">
+              Showing {filteredIncidents.length} of {total} incidents
+            </p>
+          )}
+
+          {loading ? (
+            <p>Loading incidents...</p>
+          ) : error ? (
+            <p className="error-message">{error}</p>
+          ) : filteredIncidents.length === 0 ? (
+            <div className="empty-state">
+              <Search size={32} />
+              <h3>
+                {incidents.length === 0
+                  ? "No incidents yet"
+                  : "No matching incidents"}
+              </h3>
+              <p>
+                {incidents.length === 0
+                  ? "Create your first incident to get started."
+                  : "Try changing your search or filters."}
+              </p>
+            </div>
+          ) : (
+            filteredIncidents.map((incident) => (
+              <div
+                className="incident-card"
+                key={incident._id}
+              >
+                <div className="incident-top">
+                  <h3>{incident.title}</h3>
+
+                  <div className="badges">
+                    <span
+                      className={`severity ${incident.severity.toLowerCase()}`}
+                    >
+                      {incident.severity}
+                    </span>
+
+                    <span
+                      className={`status ${incident.status.toLowerCase()}`}
+                    >
+                      {incident.status}
+                    </span>
+                  </div>
+                </div>
+
+                <p>{incident.description}</p>
+
+                <div className="incident-details">
+                  <span>
+                    <Server size={16} />
+                    {incident.affectedService}
+                  </span>
+
+                  <span>
+                    <Clock size={16} />
+                    {new Date(
+                      incident.createdAt
+                    ).toLocaleString()}
+                  </span>
+                </div>
+
+                <div className="timeline">
+                  <h4>Incident Timeline</h4>
+
+                  {incident.timeline.length === 0 ? (
+                    <p>No updates yet.</p>
+                  ) : (
+                    incident.timeline.map((update) => (
+                      <div
+                        className="timeline-item"
+                        key={update._id}
+                      >
+                        <strong>{update.note}</strong>
+
+                        <p>
+                          {new Date(
+                            update.timestamp
+                          ).toLocaleString()}
+                        </p>
+                      </div>
+                    ))
+                  )}
+                </div>
+
+                <div className="incident-actions">
+                  <button
+                    className="update-btn"
+                    onClick={() => openTimelineForm(incident)}
+                  >
+                    <MessageSquarePlus size={16} />
+                    Add Update
+                  </button>
+
+                  <button
+                    className="edit-btn"
+                    onClick={() => handleEdit(incident)}
+                  >
+                    <Pencil size={16} /> Edit
+                  </button>
+
+                  <button
+                    className="delete-btn"
+                    disabled={deletingId !== null}
+                    onClick={() => handleDelete(incident)}
+                  >
+                    <Trash2 size={16} />
+                    {deletingId === incident._id
+                      ? "Deleting..."
+                      : "Delete"}
+                  </button>
+                </div>
+              </div>
+            ))
+          )}
+        </section>
+      </main>
+    </div>
+  );
+}
+
+export default App;
